@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED Video Art</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #000;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+}
+
+h2 {
+    margin-top: 20px;
+    color: white;
+}
+
+input {
+    margin: 15px;
+    max-width: 90%;
+}
+
+canvas {
+    width: 100%;
+    max-width: 700px;
+    display: block;
+    margin: auto;
+}
+
+video {
+    display: none;
+}
+
+button {
+    padding: 12px 25px;
+    margin: 10px;
+    background: white;
+    color: black;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<h2>LED VIDEO PLAYER</h2>
+
+<input type="file" id="upload" accept="video/*">
+
+<br>
+
+<button onclick="playVideo()">PLAY</button>
+<button onclick="pauseVideo()">PAUSE</button>
+
+<video id="video" playsinline loop></video>
+
+<canvas id="canvas"></canvas>
+
+<script>
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 600;
+canvas.height = 600;
+
+let playing = false;
+let animationFrame;
+
+document.getElementById("upload").onchange = function(e) {
+
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    video.src = URL.createObjectURL(file);
+
+    video.load();
+
+    video.onloadedmetadata = () => {
+
+        const ratio = video.videoWidth / video.videoHeight;
+
+        canvas.width = 600;
+        canvas.height = 600 / ratio;
+
+        video.currentTime = 0;
+
+        draw();
+
+    };
+
+};
+
+function playVideo() {
+
+    if (!video.src) {
+        alert("Please select a video first!");
+        return;
+    }
+
+    video.play();
+
+    playing = true;
+
+    draw();
+
+}
+
+function pauseVideo() {
+
+    video.pause();
+
+    playing = false;
+
+}
+
+function draw() {
+
+    if (!video.videoWidth) return;
+
+    ctx.fillStyle = "black";
+
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const spacing = 7;
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    const temp = document.createElement("canvas");
+
+    temp.width = w;
+    temp.height = h;
+
+    const tctx = temp.getContext("2d", {
+        willReadFrequently: true
+    });
+
+    tctx.drawImage(video, 0, 0, w, h);
+
+    const image = tctx.getImageData(0, 0, w, h);
+
+    for (let y = 0; y < h; y += spacing) {
+
+        for (let x = 0; x < w; x += spacing) {
+
+            const index = (y * w + x) * 4;
+
+            const r = image.data[index];
+            const g = image.data[index + 1];
+            const b = image.data[index + 2];
+
+            const brightness =
+                (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+
+            if (brightness < 0.08) continue;
+
+            const radius = 1 + brightness * 2;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                x,
+                y,
+                radius,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fillStyle =
+                `rgba(255,255,255,${brightness})`;
+
+            ctx.shadowBlur = 5;
+            ctx.shadowColor = "white";
+
+            ctx.fill();
+
+        }
+
+    }
+
+    ctx.shadowBlur = 0;
+
+    if (playing) {
+        animationFrame = requestAnimationFrame(draw);
+    }
+
+}
+
+</script>
+
+</body>
+</html>
